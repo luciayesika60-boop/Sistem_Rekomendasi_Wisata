@@ -63,16 +63,16 @@ for t in tempat_suka:
         print("Rating tidak bisa dihitung (semua kemiripan 0)")
     else:
         rating = (sim_valid * valid).sum() / sim_valid.sum()
-        print({round(rating)})
+
         hasil_rating[t] = rating
 
 
 df_matrix_baru = df_matrix.copy()
 if not user_ada:
-    df_matrix_baru.loc[user] = np.nan     
+    df_matrix_baru.loc[user] = np.nan
 
 for t, r in hasil_rating.items():
-    df_matrix_baru.loc[user, t] = r
+    if pd.isna(df_matrix_baru.loc[user, t]):   # rating asli tidak ditimpa
+        df_matrix_baru.loc[user, t] = r
 
-print("\nRating user di pivot table:")
-print(df_matrix_baru.loc[[user]].dropna(axis=1))
+print(df_matrix_baru.loc[[user]].dropna(axis=1).round().astype(int))

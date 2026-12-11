@@ -1,12 +1,12 @@
 import pandas as pd
 import numpy as np
 
-pd.set_option("display.max_rows", None)
-pd.set_option("display.max_columns", None)
-pd.set_option("display.width", None)
-pd.set_option("display.expand_frame_repr", False)
+# pd.set_option("display.max_rows", None)
+# pd.set_option("display.max_columns", None)
+# pd.set_option("display.width", None)
+# pd.set_option("display.expand_frame_repr", False)
 
-df = pd.read_csv("archive (7)/DATASET/Dataset_Rating_Mgl.csv")
+df = pd.read_csv("archive (7)\\DATASET\\Dataset_Rating_Mgl.csv")
 df_matrix = df.pivot_table(index="User_Id", columns="Place_Name", values="Place_Rating")
 place = df_matrix.columns
 
