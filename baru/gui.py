@@ -105,6 +105,8 @@ class AplikasiWisata(tk.Tk):
         self._popup = None
 
         self._items_tampil = []
+        self._items_rekom = []
+        self._mode = "rekomendasi"   # atau "semua"
         self._sedang_hitung = False
         self._thread = None
         self._hasil_thread = None
@@ -166,7 +168,6 @@ class AplikasiWisata(tk.Tk):
         left = tk.Frame(inner, bg=PRIMARY)
         left.pack(side="left", fill="y")
         tk.Label(left, text=f"✈  {kategori}", bg=PRIMARY, fg=TEXT_LIGHT, font=("Georgia", 22, "bold")).pack(anchor="w")
-        tk.Label(left, text="Pilih 1 wisata favoritmu", bg=PRIMARY, fg=SECONDARY, font=("Georgia", 11, "italic")).pack(anchor="w", pady=(4, 0))
         right = tk.Frame(inner, bg=PRIMARY)
         right.pack(side="right", fill="y")
         tk.Label(right, text=f"{idx + 1} / {total}", bg=PRIMARY, fg=TEXT_LIGHT, font=("Georgia", 22, "bold")).pack(anchor="e")
@@ -201,8 +202,16 @@ class AplikasiWisata(tk.Tk):
                 lbl_info.config(text="Belum ada yang dipilih")
                 btn_lanjut.config(state="disabled", bg=SHADOW, cursor="arrow")
 
-        grid = tk.Frame(frame, bg=BG_COLOR)
-        grid.pack(expand=True, pady=12)
+        # judul + kartu dalam satu wadah, dipusatkan di tengah layar
+        tengah = tk.Frame(frame, bg=BG_COLOR)
+        tengah.pack(expand=True)
+
+        tk.Label(tengah, text="PILIH 1 WISATA", bg=BG_COLOR, fg=PRIMARY,
+                 font=("Georgia", 32, "bold")).pack(pady=(0, 6))
+        tk.Frame(tengah, bg=SECONDARY, width=90, height=4).pack(pady=(0, 18))
+
+        grid = tk.Frame(tengah, bg=BG_COLOR)
+        grid.pack()
 
         for col, data in enumerate(items):
             self._buat_card_pilih(grid, data, col, kategori, refreshers, update_tombol)
@@ -299,7 +308,8 @@ class AplikasiWisata(tk.Tk):
 
         tempat_suka = list(self._pilih_hasil.values())
         if not tempat_suka:
-            self._items_tampil = sorted(DATA_WISATA, key=lambda d: d["rating"], reverse=True)
+            self._items_rekom = sorted(DATA_WISATA, key=lambda d: d["rating"], reverse=True)[:JUMLAH_REKOMENDASI]
+            self._items_tampil = self._items_rekom
             self._render(self._items_tampil)
             return
 
@@ -344,8 +354,10 @@ class AplikasiWisata(tk.Tk):
         if not items:  # fallback: rating Gmaps tertinggi
             items = sorted(DATA_WISATA, key=lambda d: d["rating"], reverse=True)[:JUMLAH_REKOMENDASI]
 
-        self._items_tampil = items
-        self._render(items)
+        self._items_rekom = items
+        if self._mode == "rekomendasi":      # kalau pengguna sedang di tab "Semua", jangan ditimpa
+            self._items_tampil = items
+            self._render(items)
 
     def _tampil_loading(self):
         for w in self.list_frame.winfo_children():
@@ -380,7 +392,45 @@ class AplikasiWisata(tk.Tk):
 
         self.header_counter = tk.Label(right, text="0", bg=PRIMARY, fg=TEXT_LIGHT, font=("Georgia", 22, "bold"))
         self.header_counter.pack(anchor="e")
-        tk.Label(right, text="rekomendasi untukmu", bg=PRIMARY, fg=SECONDARY, font=("Segoe UI", 9)).pack(anchor="e")
+        self.header_sub = tk.Label(right, text="rekomendasi untukmu", bg=PRIMARY, fg=SECONDARY, font=("Segoe UI", 9))
+        self.header_sub.pack(anchor="e")
+
+        # ----- menu tab: Rekomendasi / Semua Wisata -----
+        tabbar = tk.Frame(self, bg=BG_COLOR)
+        tabbar.pack(fill="x", padx=40, pady=(16, 0))
+        self._tab_btn = {}
+        for kunci, teks in (("rekomendasi", "✨  Rekomendasi untukmu"), ("semua", "🗺  Semua Wisata")):
+            b = tk.Button(tabbar, text=teks, font=("Segoe UI", 10, "bold"), relief="flat", bd=0,
+                          padx=20, pady=8, cursor="hand2",
+                          command=lambda k=kunci: self._set_mode(k))
+            b.pack(side="left", padx=(0, 8))
+            self._tab_btn[kunci] = b
+        self._update_tab_style()
+
+    def _update_tab_style(self):
+        for kunci, b in self._tab_btn.items():
+            if kunci == self._mode:
+                b.config(bg=PRIMARY, fg=TEXT_LIGHT, activebackground=PRIMARY, activeforeground=TEXT_LIGHT)
+            else:
+                b.config(bg=CARD_BG, fg=PRIMARY, activebackground=CARD_HOVER, activeforeground=PRIMARY)
+
+    def _set_mode(self, mode):
+        if mode == self._mode:
+            return
+        self._mode = mode
+        self._update_tab_style()
+        if mode == "semua":
+            self.header_sub.config(text="destinasi wisata")
+            self._items_tampil = sorted(DATA_WISATA, key=lambda d: d["rating"], reverse=True)
+            self._render(self._items_tampil)
+        else:
+            self.header_sub.config(text="rekomendasi untukmu")
+            if self._sedang_hitung:          # hasil rekomendasi belum selesai
+                self.header_counter.config(text="…")
+                self._tampil_loading()
+            else:
+                self._items_tampil = self._items_rekom
+                self._render(self._items_tampil)
 
     def _build_list_area(self):
         wrapper = tk.Frame(self, bg=BG_COLOR)
@@ -427,11 +477,12 @@ class AplikasiWisata(tk.Tk):
         self._canvas.itemconfig(self._canvas_window, width=event.width)
         w = event.width
         cols = 3 if w >= 1200 else (2 if w >= 780 else 1)
-        if cols != self._current_cols and not self._sedang_hitung:
+        menunggu = self._sedang_hitung and self._mode == "rekomendasi"
+        if cols != self._current_cols and not menunggu:
             self._current_cols = cols
             self._render(self._items_tampil)
         else:
-            if not self._sedang_hitung:
+            if not menunggu:
                 self._current_cols = cols
             self.after(1, self._update_scrollregion)
 
