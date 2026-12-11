@@ -11,7 +11,7 @@ from tkinter import ttk
 from PIL import Image, ImageTk
 
 import data_wisata as data
-import hybrid
+import baru.collaborative_filtering as collaborative_filtering
 
 data.cek_file()
 GAMBAR_DIR = data.GAMBAR_DIR
@@ -323,7 +323,7 @@ class AplikasiWisata(tk.Tk):
             valid = [t for t in tempat_suka if t in matrix.columns]
             if not valid:
                 raise ValueError("Tidak ada pilihan yang cocok dengan nama tempat di dataset rating.")
-            pred = hybrid.rekomendasi(USER_ID, valid, JUMLAH_REKOMENDASI)
+            pred = collaborative_filtering.rekomendasi(USER_ID, valid, JUMLAH_REKOMENDASI)
             self._hasil_thread = ("ok", pred)
         except Exception as e:
             self._hasil_thread = ("err", e)
