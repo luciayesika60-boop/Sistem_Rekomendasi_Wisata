@@ -1,8 +1,3 @@
-"""GUI Rekomendasi Wisata Magelang.
-
-Memakai: data_wisata.py (data & path), hybrid.py (rekomendasi).
-Jalankan:  python gui.py
-"""
 import threading
 
 import pandas as pd
@@ -11,7 +6,7 @@ from tkinter import ttk
 from PIL import Image, ImageTk
 
 import data_wisata as data
-import baru.collaborative_filtering as collaborative_filtering
+import collaborative_filtering
 
 data.cek_file()
 GAMBAR_DIR = data.GAMBAR_DIR
