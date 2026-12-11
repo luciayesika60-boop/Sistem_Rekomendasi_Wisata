@@ -62,11 +62,11 @@ if __name__=="__main__":
 
     u = matrix.index[0]
     kosong = matrix.columns[matrix.loc[u].isna()]
-    print(f"Prediksi user {u} untuk {kosong[0]}: {prediksi(matrix, u, kosong[0]):.2f}")
+    print(f"Prediksi user {u} untuk {kosong[0]}: {round(prediksi(matrix, u, kosong[0]))}")
 
     # isi semua sel kosong
     matrix_penuh = isi_prediksi(matrix, k=5)
-    print(matrix_penuh.iloc[:10, :5].round(0))
+    print(matrix_penuh.iloc[:10, :5].round().astype("Int64"))
 
 
  
